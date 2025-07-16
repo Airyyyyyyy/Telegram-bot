@@ -1944,7 +1944,7 @@ def main() -> None:
     if APP_URL:
         async def set_webhook():
             await application.bot.set_webhook(
-                f"{APP_URL}/{TOKEN}",
+                f"{APP_URL}",
                 secret_token=os.environ.get('WEBHOOK SECRET', '')
             )
         async def webhook_handler(request):
@@ -1959,11 +1959,11 @@ def main() -> None:
             return web.Response()
         
         app = web.Application()
-        app.router.add_post(f"/{TOKEN}", webhook_handler)
+        app.router.add_post(f"/", webhook_handler)
 
         async def on_startup(app):
             await set_webhook()
-            print(f"Webhook set to: {APP_URL}/{TOKEN}")
+            print(f"Webhook set to: {APP_URL}")
         
         app.on_startup.append(on_startup)
 
