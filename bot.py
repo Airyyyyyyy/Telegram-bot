@@ -1947,7 +1947,11 @@ def main() -> None:
                 f"{APP_URL}",
                 secret_token=os.environ.get('WEBHOOK SECRET', '')
             )
+
         async def webhook_handler(request):
+            if request.method == 'GET':
+                return web.Response(text="Kadick Bot is running...")
+            
             secret_token = os.environ.get('WEBHOOK SECRET')
             if secret_token:
                 if request.headers.get('X-Telegram-Bot-Api-Secret-Token') != secret_token:
@@ -1959,7 +1963,8 @@ def main() -> None:
             return web.Response()
         
         app = web.Application()
-        app.router.add_post(f"/", webhook_handler)
+        app.router.add_post("/", webhook_handler)
+        app.router.add_get("/", webhook_handler)
 
         async def on_startup(app):
             await set_webhook()
@@ -1976,6 +1981,6 @@ def main() -> None:
     else:
         print("Running in polling mode...")
         application.run_polling()
-        
+
 if __name__ == '__main__':
     main()
