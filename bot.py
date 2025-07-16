@@ -1,5 +1,6 @@
 from dotenv import load_dotenv
 import os
+from aiohttp import web
 
 load_dotenv()
 TOKEN = os.environ.get('TOKEN')
@@ -11,7 +12,7 @@ from telegram.ext import CallbackQueryHandler
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, ReplyKeyboardMarkup, KeyboardButton, ReplyKeyboardRemove
 from datetime import datetime
 from telegram import Update
-from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes, ConversationHandler # type: ignore
+from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes, ConversationHandler
 from nigerian_states import NIGERIAN_STATES
 
 # Initialize the database
@@ -1936,7 +1937,46 @@ def main() -> None:
     application.add_handler(CommandHandler("continue", continue_))
     
     print("Kadick Bot is running..... ")
-    application.run_polling()
+    
+    PORT = int(os.environ.get('PORT', 5000))
+    APP_URL = os.environ.get('APP_URL', '')
+
+    if APP_URL:
+        async def set_webhook():
+            await application.bot.set_webhook(
+                f"{APP_URL}/{TOKEN}",
+                secret_token=os.environ.get('WEBHOOK SECRET', '')
+            )
+        async def webhook_handler(request):
+            secret_token = os.environ.get('WEBHOOK SECRET')
+            if secret_token:
+                if request.headers.get('X-Telegram-Bot-Api-Secret-Token') != secret_token:
+                    return web.Response(status=403)
+                
+            data = await request.json()
+            update = Update.de_json(data, application.bot)
+            await application.process_update(update)
+            return web.Response()
+        
+        app = web.Application()
+        app.router.add_post(f"/{TOKEN}", webhook_handler)
+
+        async def on_startup(app):
+            await set_webhook()
+            print(f"Webhook set to: {APP_URL}/{TOKEN}")
+        
+        app.on_startup.append(on_startup)
+
+        print(f"Starting web server on port {PORT}")
+        web.run_app(
+            app,
+            host='0.0.0.0',
+            port=PORT
+        )
+    else:
+        print("Running in polling mode...")
+        application.run_polling()
+
 
 if __name__ == '__main__':
     main()
