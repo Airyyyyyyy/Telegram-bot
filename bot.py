@@ -1942,12 +1942,6 @@ def main() -> None:
     APP_URL = os.environ.get('APP_URL', '')
 
     if APP_URL:
-        async def set_webhook():
-            await application.bot.set_webhook(
-                f"{APP_URL}",
-                secret_token=os.environ.get('WEBHOOK SECRET', '')
-            )
-
         async def webhook_handler(request):
             if request.method == 'GET':
                 return web.Response(text="Kadick Bot is running...")
@@ -1962,15 +1956,29 @@ def main() -> None:
             await application.process_update(update)
             return web.Response()
         
+        async def set_webhook():
+            await application.bot.set_webhook(
+                url=APP_URL,
+                secret_token=os.environ.get('WEBHOOK SECRET', '')
+            )
+            print(f"✅ Webhook set to: {APP_URL}")
+        
+        async def on_startup(app):
+            print("Initializing application...")
+            await application.initialize()
+            await application.start()
+            await set_webhook()
+
+        async def on_shutdown(app):
+            print("Shutting down application...")
+            await application.shutdown()
+            await application.stop()
+        
         app = web.Application()
         app.router.add_post("/", webhook_handler)
         app.router.add_get("/", webhook_handler)
-
-        async def on_startup(app):
-            await set_webhook()
-            print(f"Webhook set to: {APP_URL}")
-        
         app.on_startup.append(on_startup)
+        app.on_shutdown.append(on_shutdown)
 
         print(f"Starting web server on port {PORT}")
         web.run_app(
@@ -1980,6 +1988,7 @@ def main() -> None:
         )
     else:
         print("Running in polling mode...")
-
+        application.run_polling()
+        
 if __name__ == '__main__':
     main()
