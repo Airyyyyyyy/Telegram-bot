@@ -5,4 +5,4 @@ MONGODB_URI = "mongodb+srv://abdulmaleeql:<db_password>@telegrambot.zttkoj8.mong
 # Initialize the database
 client = MongoClient(MONGODB_URI)
 db = client["kadickmoni"]
-users_collection = db['users']
+users = db['users']
