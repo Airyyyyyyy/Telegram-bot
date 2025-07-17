@@ -1,51 +1,24 @@
 from dotenv import load_dotenv
 import os
 from aiohttp import web
-
-load_dotenv()
-TOKEN = os.environ.get('TOKEN')
-
 import re
 import random
-import sqlite3
 from telegram.ext import CallbackQueryHandler
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, ReplyKeyboardMarkup, KeyboardButton, ReplyKeyboardRemove
 from datetime import datetime
 from telegram import Update
 from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes, ConversationHandler
 from nigerian_states import NIGERIAN_STATES
+from pymongo.errors import DuplicateKeyError
+from bson import ObjectId
+from db import users as users_collection
 
-# Initialize the database
-def init_db():
-    conn = sqlite3.connect('users.db')
-    c = conn.cursor()
-    c.execute('''
-    CREATE TABLE IF NOT EXISTS users (
-        id INTEGER PRIMARY KEY,
-        user_id INTEGER NOT NULL,
-        first_name TEXT,
-        last_name TEXT,
-        phone TEXT UNIQUE,
-        address TEXT,
-        state TEXT,
-        lga TEXT,
-        password TEXT,
-        referral_code TEXT,
-        email TEXT,
-        registration_date TEXT,
-        bvn TEXT,              
-        bank_name TEXT,        
-        account_number TEXT,   
-        gender TEXT,           
-        dob TEXT,
-        transaction_pin TEXT                          
-    )
-    ''')
-    conn.commit()
-    conn.close()
-    
-init_db()
+load_dotenv()
+TOKEN = os.environ.get('TOKEN')
+MONGODB_URI = os.environ.get('MONGODB_URI')
 
+users_collection.create_index('user_id', unique=True)
+users_collection.create_index('phone', unique=True)
 
 # Define Conversation states
 FIRST_NAME, LAST_NAME, PHONE, ADDRESS, STATE, LGA, REFERRAL_CODE, OTP_VERIFICATION, PASSWORD,\
@@ -120,11 +93,7 @@ async def receive_login_phone(update: Update, context: ContextTypes.DEFAULT_TYPE
         )
         return PHONE_LOGIN
     
-    conn = sqlite3.connect('users.db')
-    c = conn.cursor()
-    c.execute('SELECT id, password, first_name, last_name FROM users WHERE phone = ?', (clean_phone,))
-    user_data = c.fetchone()
-    conn.close()
+    user_data = users_collection.find_one({'phone': clean_phone})
 
     if not user_data:
         await update.message.reply_text(
@@ -134,10 +103,10 @@ async def receive_login_phone(update: Update, context: ContextTypes.DEFAULT_TYPE
         return ConversationHandler.END
     
     # Store user data for verification
-    context.user_data['login_user_id'] = user_data[0]
-    context.user_data['stored_password'] = user_data[1]
-    context.user_data['first_name'] = user_data[2]
-    context.user_data['last_name'] = user_data[3]
+    context.user_data['login_user_id'] = str(user_data['_id'])
+    context.user_data['stored_password'] = user_data['password']
+    context.user_data['first_name'] = user_data['first_name']
+    context.user_data['last_name'] = user_data['last_name']
 
     await update.message.reply_text(
         "🔒 Please enter your password:"
@@ -152,25 +121,13 @@ async def receive_login_password(update: Update, context: ContextTypes.DEFAULT_T
         account_id = context.user_data['login_user_id']
         context.user_data['current_account_id'] = account_id
 
-        conn = sqlite3.connect('users.db')
-        c = conn.cursor()
-        c.execute('''SELECT bvn, bank_name, account_number 
-                   FROM users WHERE id = ?''', (account_id,))
-        reg_data = c.fetchone()
+        user_data = users_collection.find_one({'_id': ObjectId(account_id)})
+        reg_data = (user_data.get('bvn'), user_data.get('bank_name'), user_data.get('account_number'))
+
         is_full_registration = all(reg_data) and all(field is not None for field in reg_data)
-        conn.close()
 
-        # Get user name
-        conn = sqlite3.connect('users.db')
-        c = conn.cursor()
-        c.execute('SELECT first_name, last_name FROM users WHERE id = ?', (account_id,))
-        name_result = c.fetchone()
-        conn.close()
-
-        if name_result:
-            first_name, last_name = name_result
-        else:
-            first_name, last_name = "", ""
+        first_name = user_data.get('first_name', '')
+        last_name = user_data.get('last_name', '')
 
         if is_full_registration:
             keyboard = [
@@ -234,18 +191,17 @@ async def show_my_profile(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     query = update.callback_query
     await query.answer()
 
-    conn = sqlite3.connect('users.db')
-    c = conn.cursor()
-    c.execute('''SELECT first_name, last_name, phone, email, address 
-               FROM users WHERE id = ?''', (account_id,))
-    user_data = c.fetchone()
-    conn.close()
+    user_data = users_collection.find_one({'_id': ObjectId(account_id)})
 
     if not user_data:
         await query.message.reply_text("❌ User profile not found.")
         return
     
-    first_name, last_name, phone, email, address = user_data
+    first_name = user_data.get('first_name', '')
+    last_name = user_data.get('last_name', '')
+    phone = user_data.get('phone', '')
+    email = user_data.get('email', 'Not provided')
+    address = user_data.get('address', '')
     
     profile_message = (
         "👤 *Your Profile*\n\n"
@@ -300,22 +256,18 @@ async def other_services(update: Update, context:ContextTypes.DEFAULT_TYPE) -> N
     await update.callback_query.answer()
     account_id = context.user_data.get('current_account_id')
     
-    conn = sqlite3.connect('users.db')
-    c = conn.cursor()
-    c.execute('''SELECT bvn, bank_name, account_number FROM users 
-               WHERE id = ? ''', (account_id,))
-    user_data = c.fetchone()
-    conn.close()
+    user_data = users_collection.find_one({'_id': ObjectId(account_id)})
 
     if not user_data:
         await update.callback_query.message.reply_text(
             "You need to complete your registration to access other services.\n"
         )
         return
-    bvn, bank_name, account_number = user_data
+    bvn = user_data.get('bvn')
+    bank_name = user_data.get('bank_name')
+    account_number = user_data.get('account_number')    
+    
     has_completed_second_phase = all([bvn, bank_name, account_number])
-
-    has_completed_second_phase = check_registration_completion(account_id)
 
     if has_completed_second_phase:
         keyboard = [
@@ -890,11 +842,7 @@ async def back_to_login(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
         )
         return
     
-    conn = sqlite3.connect('users.db')
-    c = conn.cursor()
-    c.execute('SELECT first_name, last_name FROM users WHERE id = ?', (account_id,))
-    user_data = c.fetchone()
-    conn.close()
+    user_data = users_collection.find_one({'_id': ObjectId(account_id)})
 
     if not user_data:
         await query.message.reply_text(
@@ -902,9 +850,14 @@ async def back_to_login(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
         )
         return
     
-    first_name, last_name = user_data
+    first_name = user_data.get('first_name', '')
+    last_name = user_data.get('last_name', '')
 
-    completed = check_registration_completion(account_id)
+    bvn = user_data.get('bvn')
+    bank_name = user_data.get('bank_name')
+    account_number = user_data.get('account_number')
+
+    completed = all([bvn, bank_name, account_number])
     back_target = "full_services" if completed else "services"
 
     keyboard = [
@@ -959,17 +912,18 @@ async def receive_last_name(update: Update, context: ContextTypes.DEFAULT_TYPE) 
 async def receive_phone(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     raw_phone = update.message.text.strip()
     clean_phone = re.sub(r'\D', '', raw_phone)
+
     if not clean_phone.isdigit() or len(clean_phone) != 11:                              
         await update.message.reply_text(
             "⚠️ Please enter a valid phone number")
         return PHONE
 
     user_id = update.effective_user.id
-    conn = sqlite3.connect('users.db')
-    c = conn.cursor()
-    c.execute('SELECT user_id FROM users WHERE user_id = ? AND phone = ?', (user_id, clean_phone))
-    existing_user = c.fetchone()
-    conn.close()
+
+    existing_user = users_collection.find_one({
+        "user_id": user_id,
+        "phone": clean_phone
+    })
 
     if existing_user:
         await update.message.reply_text(
@@ -1109,34 +1063,29 @@ async def confirm_password(update: Update, context:ContextTypes.DEFAULT_TYPE) ->
 
         # Save to database
         user_id = update.effective_user.id
-        conn = sqlite3.connect('users.db')
-        c = conn.cursor()
         registration_date = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        try:            
-            c.execute('''INSERT INTO users
-                (user_id, first_name, last_name, phone, address, 
-                state, lga, password, referral_code, email,
-                registration_date, bvn, bank_name, account_number, gender, dob)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
-             (user_id,
-              context.user_data['first_name'],
-              context.user_data['last_name'],
-              context.user_data['phone'],
-              context.user_data['address'],
-              context.user_data['state'],
-              context.user_data['lga'],
-              context.user_data['password'],
-              context.user_data['referral_code'],
-              context.user_data.get('email', ''),  
-              registration_date,
-              context.user_data.get('bvn', ''),    
-              context.user_data.get('bank_name', ''),
-              context.user_data.get('account_number', ''),
-              context.user_data.get('gender', ''),
-              context.user_data.get('dob', '')
-             ))
-            conn.commit()
-            conn.close()
+
+        user_doc = {
+        "user_id": user_id,
+        "first_name": context.user_data['first_name'],
+        "last_name": context.user_data['last_name'],
+        "phone": context.user_data['phone'],
+        "address": context.user_data['address'],
+        "state": context.user_data['state'],
+        "lga": context.user_data['lga'],
+        "password": context.user_data['password'],
+        "referral_code": context.user_data.get('referral_code', ''),
+        "email": context.user_data.get('email', ''),
+        "registration_date": registration_date,
+        "bvn": context.user_data.get('bvn', ''),
+        "bank_name": context.user_data.get('bank_name', ''),
+        "account_number": context.user_data.get('account_number', ''),
+        "gender": context.user_data.get('gender', ''),
+        "dob": context.user_data.get('dob', ''),
+        "transaction_pin": None
+        }
+        try:
+            users_collection.insert_one(user_doc)
             
             confirmation = (
                 f"✅ *Registration Successful!* 🎉\n\n"
@@ -1153,12 +1102,13 @@ async def confirm_password(update: Update, context:ContextTypes.DEFAULT_TYPE) ->
             context.user_data.clear()
             return ConversationHandler.END
         
-        except sqlite3.IntegrityError:
+        except DuplicateKeyError:
             await update.message.reply_text(
                 "❌ This phone number is already registered.\n"
             "Please use a different phone number."
-        )
+            )
             return ConversationHandler.END
+        
         except Exception as e:
             print(f"Database error: {str(e)}")
             await update.message.reply_text(
@@ -1199,16 +1149,14 @@ async def registration(update: Update, context: ContextTypes.DEFAULT_TYPE) -> in
     
     account_id = context.user_data['current_account_id']
 
-    conn = sqlite3.connect('users.db')
-    c = conn.cursor()
-    c.execute('''SELECT bvn, bank_name, account_number FROM users
-               WHERE id = ? AND bvn IS NOT NULL 
-               AND bank_name IS NOT NULL 
-               AND account_number IS NOT NULL''', (account_id,))
-    existing_details = c.fetchone()
-    conn.close()
-
-    if existing_details:
+    user = users_collection.find_one({
+        "_id": ObjectId(account_id),
+        "bvn": {"$ne": None},
+        "bank_name": {"$ne": None},
+        "account_number": {"$ne": None}
+    })
+    
+    if user:
         if update.callback_query:
             await update.callback_query.answer()
             await update.callback_query.message.reply_text(
@@ -1225,6 +1173,7 @@ async def registration(update: Update, context: ContextTypes.DEFAULT_TYPE) -> in
 
 async def receive_email(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     email = update.message.text.strip()
+
     if not re.match(EMAIL_PATTERN, email):
         await update.message.reply_text(
             "⚠️ Please enter a valid email address (e.g., example@domain.com):",
@@ -1240,22 +1189,20 @@ async def receive_email(update: Update, context: ContextTypes.DEFAULT_TYPE) -> i
 
     # Update database
     try:
-        conn = sqlite3.connect('users.db')
-        c = conn.cursor()
-        c.execute('''UPDATE users SET email = ? WHERE id = ?''',
-                 (email, account_id))
-        if c.rowcount == 0:
+        result = users_collection.update_one(
+            {"_id": ObjectId(account_id)},
+            {"$set": {"email": email}})
+         
+        if result.matched_count == 0:
             await update.message.reply_text(
                 "⚠️ No user found. Please complete the first phase of registration with /register.",
                 parse_mode='Markdown'
             )
-            conn.close()
             context.user_data.clear()
             return ConversationHandler.END
-        conn.commit()
-        conn.close()
+    
     except Exception as e:
-        print(f"Database error: {str(e)}")
+        print(f"MongoDB Error: {str(e)}")
         await update.message.reply_text(
             "⚠️ An error occurred while saving your email. Please try again.",
             parse_mode='Markdown'
@@ -1338,23 +1285,16 @@ async def receive_dob(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int
         return ConversationHandler.END
     
     try:
-        conn = sqlite3.connect('users.db')
-        c = conn.cursor()
-        c.execute('''UPDATE users SET
-                  bvn = ?,
-                  bank_name = ?,
-                  account_number = ?,
-                  gender = ?,
-                  dob = ?
-                  WHERE id = ?''',
-                  (context.user_data['bvn'],
-                   context.user_data['bank_name'],
-                   context.user_data['account_number'],
-                   context.user_data['gender'],
-                   context.user_data['dob'],
-                   account_id))
-        conn.commit()
-        conn.close()
+        users_collection.update_one(
+            {"_id": ObjectId(account_id)},
+            {"$set": {
+                "bvn": context.user_data['bvn'],
+                "bank_name": context.user_data['bank_name'],
+                "account_number": context.user_data['account_number'],
+                "gender": context.user_data['gender'],
+                "dob": context.user_data['dob']
+            }}
+        )
 
         keyboard = [
             [InlineKeyboardButton("Services", callback_data="full_services")]
@@ -1367,15 +1307,13 @@ async def receive_dob(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int
         )
 
     except Exception as e:
-        print(f"Database Error:  {str(e)}")
+        print(f"MongoDB Error:  {str(e)}")
         await update.message.reply_text(
             "⚠️ Error saving details. Please start over."
         )
 
-    keys_to_remove = ['bvn', 'bank_name', 'account_number', 'gender', 'dob']
-    for key in keys_to_remove:
-            if key in context.user_data:
-                del context.user_data[key]
+    for key in ['bvn', 'bank_name', 'account_number', 'gender', 'dob']:
+        context.user_data.pop(key, None)
     return ConversationHandler.END
 
 async def start_pin_setup(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
@@ -1408,12 +1346,15 @@ async def confirm_pin(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int
         return SETUP_PIN
     
     account_id = context.user_data.get('current_account_id')
-    conn = sqlite3.connect('users.db')
-    c = conn.cursor()
-    c.execute('UPDATE users SET transaction_pin = ? WHERE id = ?',
-                  (new_pin, account_id))
-    conn.commit()
-    conn.close()
+    try:
+        users_collection.update_one(
+            {"_id": ObjectId(account_id)},
+            {"$set": {"transaction_pin": new_pin}}
+        )
+    except Exception as e:
+        print(f"MongoDB Error (PIN Update): {e}")
+        await update.message.reply_text("⚠️ Failed to set PIN. Please try again later.")
+        return ConversationHandler.END
 
     await update.message.reply_text(
         "Transaction PIN set successfully!"
@@ -1438,11 +1379,9 @@ async def confirm_pin(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int
             parse_mode='Markdown'
         )
 
-        context.user_data.pop('pending_airtime', None)
-        context.user_data.pop('airtime_phone', None)
-        context.user_data.pop('airtime_network', None)
-        context.user_data.pop('airtime_amount', None)
-        context.user_data.clear()
+        for key in ['pending_airtime', 'airtime_phone', 'airtime_network', 'airtime_amount']:
+            context.user_data.pop(key, None)
+            context.user_data.clear()
         return ConversationHandler.END
     
     elif context.user_data.get('pending_data'):
@@ -1466,6 +1405,7 @@ async def confirm_pin(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int
         )
         for key in ['pending_airtime', 'airtime_phone', 'airtime_network', 'airtime_amount']:
             context.user_data.pop(key, None)
+            context.user_data.clear()
         return ConversationHandler.END
     
 async def start_buy_airtime(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
@@ -1524,12 +1464,9 @@ async def receive_airtime_amount(update: Update, context: ContextTypes.DEFAULT_T
     context.user_data["airtime_amount"] = amount
 
     account_id = context.user_data.get('current_account_id')
-    conn = sqlite3.connect("users.db")
-    c = conn.cursor()
-    c.execute('SELECT transaction_pin FROM users WHERE id = ?', (account_id,))
-    pin = c.fetchone()[0]
-    conn.close()
-
+    user = users_collection.find_one({'_id': ObjectId(account_id)})
+    
+    pin = user.get("transaction_pin")
     if not pin:
         context.user_data['pending_airtime'] = True
         await update.message.reply_text(
@@ -1553,12 +1490,9 @@ async def verify_pin(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         )
         return ConversationHandler.END
 
-    conn = sqlite3.connect('users.db')
-    c = conn.cursor()
-    c.execute('SELECT transaction_pin FROM users WHERE id = ?', (account_id,))
-    stored_pin = c.fetchone()[0]
-    conn.close()
+    user = users_collection.find_one({'_id': ObjectId(account_id)})
 
+    stored_pin = user.get("transaction_pin")
     if entered_pin != stored_pin:
         await update.message.reply_text(
             "❌ PIN is incorrect. Try again:"
@@ -1569,7 +1503,11 @@ async def verify_pin(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     selected_network = context.user_data.get('airtime_network')
     amount = context.user_data.get('airtime_amount')
 
-    completed = check_registration_completion(account_id)
+    completed = all([
+        user.get("bvn"),
+        user.get("bank_name"),
+        user.get("account_number")
+    ])
     back_target = "full_services" if completed else "services"
 
     keyboard = [
@@ -1664,12 +1602,9 @@ async def receive_data_plan(update: Update, context: ContextTypes.DEFAULT_TYPE) 
     context.user_data['data_amount'] = amount
 
     account_id = context.user_data.get('current_account_id')
-    conn = sqlite3.connect('users.db')
-    c = conn.cursor()
-    c.execute('SELECT transaction_pin FROM users WHERE id = ?', (account_id,))
-    stored_pin = c.fetchone()[0]
-    conn.close()
+    user = users_collection.find_one({'_id': ObjectId(account_id)})
 
+    stored_pin = user.get("transaction_pin")
     if not stored_pin:
         context.user_data['pending_data'] = True
         await update.message.reply_text(
@@ -1686,7 +1621,6 @@ async def receive_data_plan(update: Update, context: ContextTypes.DEFAULT_TYPE) 
 
 async def verify_data_pin(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     entered_pin = update.message.text.strip()
-    
     account_id = context.user_data.get('current_account_id')
     if not account_id:
         await update.message.reply_text(
@@ -1694,14 +1628,9 @@ async def verify_data_pin(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         )
         return ConversationHandler.END
 
-    conn = sqlite3.connect('users.db')
-    c = conn.cursor()
-    c.execute('SELECT transaction_pin FROM users WHERE id = ?', (account_id,))
-    result = c.fetchone()
-    conn.close()
+    user = users_collection.find_one({'_id': ObjectId(account_id)})
 
-    stored_pin = result[0] if result else None
-
+    stored_pin = user.get("transaction_pin")
     if entered_pin != stored_pin:
         await update.message.reply_text(
             "❌ PIN is incorrect. Try again:"
@@ -1713,7 +1642,11 @@ async def verify_data_pin(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     plan = context.user_data.get('data_plan')
     amount = context.user_data.get('data_amount')
 
-    completed = check_registration_completion(account_id)
+    completed = all([
+        user.get("bvn"),
+        user.get("bank_name"),
+        user.get("account_number")
+    ])
     back_target = "full_services" if completed else "services"
 
     keyboard = [
@@ -1732,24 +1665,10 @@ async def verify_data_pin(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         parse_mode='Markdown'
     )
 
-    context.user_data.pop('data_phone', None)
-    context.user_data.pop('data_network', None)
-    context.user_data.pop('data_plan', None)
-    context.user_data.pop('data_amount', None)
+    for key in ['data_phone', 'data_network', 'data_plan', 'data_amount']:
+        context.user_data.pop(key, None)
 
     return ConversationHandler.END
-
-def check_registration_completion(account_id):
-    conn = sqlite3.connect('users.db')  
-    c = conn.cursor()
-    c.execute('''SELECT bvn, bank_name, account_number FROM users 
-               WHERE id = ?''', (account_id,))
-    user_data = c.fetchone()
-    conn.close()
-    if user_data:
-        bvn, bank_name, account_number = user_data
-        return all([bvn, bank_name, account_number])
-    return False
 
 def main() -> None:
     application = Application.builder().token(TOKEN).build()
