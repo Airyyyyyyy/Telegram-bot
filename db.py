@@ -1,8 +1,8 @@
 from pymongo import MongoClient
 
-MONGODB_URI = "mongodb+srv://abdulmaleeql:<HyWrwrkaH90DQLGi>@telegrambot.zttkoj8.mongodb.net/?retryWrites=true&w=majority&kadickmoni=Telegrambot"
+MONGODB_URI = "mongodb+srv://abdulmaleeql:<db_password>@telegrambot.zttkoj8.mongodb.net/?retryWrites=true&w=majority&appName=Telegrambot"
 
 # Initialize the database
 client = MongoClient(MONGODB_URI)
-db = client.get_database()
+db = client["kadickmoni"]
 users_collection = db['users']
