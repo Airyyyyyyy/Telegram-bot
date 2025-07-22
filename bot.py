@@ -1367,6 +1367,7 @@ async def confirm_pin(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int
 
     await update.message.reply_text(
         "Transaction PIN set successfully!"
+
     )
 
     if context.user_data.get('pending_airtime'):
@@ -1847,6 +1848,7 @@ def main() -> None:
     application.add_handler(CallbackQueryHandler(start_betting, pattern="^betting$"))
     application.add_handler(CallbackQueryHandler(show_my_profile, pattern="^my_profile$"))
     application.add_handler(CallbackQueryHandler(logout, pattern="^logout$"))
+    application.add_handler(CallbackQueryHandler(continue_, pattern="^continue$"))
 
     # register other handlers
     application.add_handler(conv_handler)
