@@ -513,7 +513,7 @@ async def receive_smartcard_number(update: Update, context: ContextTypes.DEFAULT
         "Thank You for using KadickMoni",
         reply_markup=reply_markup
     )
-    context.user_data.clear()
+    # context.user_data.clear()
     return ConversationHandler.END
 
 async def select_gotv_package(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
@@ -588,7 +588,7 @@ async def receive_gotv_smartcard_number(update: Update, context: ContextTypes.DE
         "Thank You for using KadickMoni",
         reply_markup=reply_markup
     )
-    context.user_data.clear()
+    # context.user_data.clear()
     return ConversationHandler.END
 
 async def select_startimes_package(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
@@ -665,7 +665,7 @@ async def receive_start_smartcard_number(update: Update, context: ContextTypes.D
         "Thank You for using KadickMoni",
         reply_markup=reply_markup
     )
-    context.user_data.clear()
+    # context.user_data.clear()
     return ConversationHandler.END
 
 async def start_education(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -751,7 +751,7 @@ async def receive_waec_phone(update: Update, context: ContextTypes.DEFAULT_TYPE)
         reply_markup=reply_markup
     )
 
-    context.user_data.clear()
+    # context.user_data.clear()
     return ConversationHandler.END
 
 async def start_betting(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -1405,7 +1405,7 @@ async def confirm_pin(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int
 
         for key in ['pending_airtime', 'airtime_phone', 'airtime_network', 'airtime_amount']:
             context.user_data.pop(key, None)
-            context.user_data.clear()
+            # context.user_data.clear()
         return ConversationHandler.END
     
     elif context.user_data.get('pending_data'):
@@ -1429,7 +1429,7 @@ async def confirm_pin(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int
         )
         for key in ['pending_airtime', 'airtime_phone', 'airtime_network', 'airtime_amount']:
             context.user_data.pop(key, None)
-            context.user_data.clear()
+            # context.user_data.clear()
         return ConversationHandler.END
     
 async def start_buy_airtime(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
