@@ -1129,18 +1129,33 @@ async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     return ConversationHandler.END
 
 async def continue_(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    keyboard = [
-        [InlineKeyboardButton("Login", callback_data="login")],
-    ]
-    reply_markup = InlineKeyboardMarkup(keyboard)
-    await update.message.reply_text(
-        "✅ You have now completed your registration.\n\n"
-        "You have access to the following features:\n"
-        "• Airtime Recharge\n"
-        "• Data Recharge\n\n"
-        "Click on Login to view your account.",
-        reply_markup=reply_markup
-    )
+    if update.callback_query:
+        await update.callback_query.answer()
+        keyboard = [
+            [InlineKeyboardButton("Login", callback_data="login")],
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        await update.callback_query.message.reply_text(
+            "✅ You have now completed your registration.\n\n"
+            "You have access to the following features:\n"
+            "• Airtime Recharge\n"
+            "• Data Recharge\n\n"
+            "Click on Login to view your account.",
+            reply_markup=reply_markup
+        )
+    else:
+        keyboard = [
+            [InlineKeyboardButton("Login", callback_data="login")],
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        await update.message.reply_text(
+            "✅ You have now completed your registration.\n\n"
+            "You have access to the following features:\n"
+            "• Airtime Recharge\n"
+            "• Data Recharge\n\n"
+            "Click on Login to view your account.",
+            reply_markup=reply_markup
+        )
     return CONTINUE
 
 async def registration(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
@@ -1849,6 +1864,7 @@ def main() -> None:
     application.add_handler(CallbackQueryHandler(show_my_profile, pattern="^my_profile$"))
     application.add_handler(CallbackQueryHandler(logout, pattern="^logout$"))
     application.add_handler(CallbackQueryHandler(continue_, pattern="^continue$"))
+    application.add_handler(CallbackQueryHandler(login, pattern="^login$"))
 
     # register other handlers
     application.add_handler(conv_handler)
