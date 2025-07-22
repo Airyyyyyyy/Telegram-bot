@@ -36,7 +36,6 @@ EMAIL_PATTERN = r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$'
 keyboard = [
     [InlineKeyboardButton("Register", callback_data="register")],
     [InlineKeyboardButton("Login", callback_data="login")],
-    [InlineKeyboardButton("Help", callback_data="help")],
 ] 
 reply_markup = InlineKeyboardMarkup(keyboard)
 
