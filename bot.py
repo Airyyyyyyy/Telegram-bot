@@ -1096,16 +1096,20 @@ async def confirm_password(update: Update, context:ContextTypes.DEFAULT_TYPE) ->
                 f"📍 **State**: {context.user_data['state']}\n"
                 f"🏙️ **LGA**: {context.user_data['lga']}\n\n"
                 f"Thank you for registering with KadickMoni! 💰\n"
-                f"Type or click on /continue to proceed."
+                f"Type or click on continue to proceed."
             )
-            await update.message.reply_text(confirmation, parse_mode='Markdown')
+            keyboard = [
+                [InlineKeyboardButton("Continue", callback_data="continue")],  
+            ]
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            await update.message.reply_text(confirmation, parse_mode='Markdown', reply_markup=reply_markup)
             context.user_data.clear()
             return ConversationHandler.END
         
         except DuplicateKeyError:
             await update.message.reply_text(
-                "❌ This phone number is already registered.\n"
-            "Please use a different phone number."
+                "❌ This user is already registered.\n"
+            "Please use /login to access ypur account."
             )
             return ConversationHandler.END
         
@@ -1125,12 +1129,17 @@ async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     return ConversationHandler.END
 
 async def continue_(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    keyboard = [
+        [InlineKeyboardButton("Login", callback_data="login")],
+    ]
+    reply_markup = InlineKeyboardMarkup(keyboard)
     await update.message.reply_text(
         "✅ You have now completed your registration.\n\n"
         "You have access to the following features:\n"
         "• Airtime Recharge\n"
         "• Data Recharge\n\n"
-        "Click on /login to view your account."
+        "Click on Login to view your account.",
+        reply_markup=reply_markup
     )
     return CONTINUE
 
@@ -1853,6 +1862,7 @@ def main() -> None:
     application.add_handler(startimes_conv_handler)
     application.add_handler(CommandHandler("start", start))
     application.add_handler(CommandHandler("help", help))
+    application.add_handler(CommandHandler("login", login))
     application.add_handler(CommandHandler("continue", continue_))
     
     print("Kadick Bot is running..... ")
