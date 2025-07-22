@@ -1864,7 +1864,7 @@ def main() -> None:
     application.add_handler(CallbackQueryHandler(show_my_profile, pattern="^my_profile$"))
     application.add_handler(CallbackQueryHandler(logout, pattern="^logout$"))
     application.add_handler(CallbackQueryHandler(continue_, pattern="^continue$"))
-    application.add_handler(CallbackQueryHandler(login, pattern="^login$"))
+    # application.add_handler(CallbackQueryHandler(login, pattern="^login$"))
 
     # register other handlers
     application.add_handler(conv_handler)
@@ -1880,7 +1880,7 @@ def main() -> None:
     application.add_handler(startimes_conv_handler)
     application.add_handler(CommandHandler("start", start))
     application.add_handler(CommandHandler("help", help))
-    application.add_handler(CommandHandler("login", login))
+    # application.add_handler(CommandHandler("login", login))
     application.add_handler(CommandHandler("continue", continue_))
     
     print("Kadick Bot is running..... ")
