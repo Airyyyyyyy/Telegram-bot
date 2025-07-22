@@ -1880,7 +1880,7 @@ def main() -> None:
     application.add_handler(startimes_conv_handler)
     application.add_handler(CommandHandler("start", start))
     application.add_handler(CommandHandler("help", help))
-    # application.add_handler(CommandHandler("login", login))
+    application.add_handler(CommandHandler("login", login))
     application.add_handler(CommandHandler("continue", continue_))
     
     print("Kadick Bot is running..... ")
