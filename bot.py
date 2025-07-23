@@ -240,7 +240,6 @@ async def logout(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     keyboard = [
         [InlineKeyboardButton("Register", callback_data="register")],
         [InlineKeyboardButton("Login", callback_data="login")],
-        [InlineKeyboardButton("Help", callback_data="help")],
     ] 
     reply_markup = InlineKeyboardMarkup(keyboard)
     
