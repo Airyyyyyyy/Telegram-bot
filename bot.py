@@ -97,7 +97,7 @@ async def receive_login_phone(update: Update, context: ContextTypes.DEFAULT_TYPE
     if not user_data:
         await update.message.reply_text(
             "❌ No account found with this number.\n " 
-            "Please register first with /register."
+            "Please register first with /register. or try again with /login."
         )
         return ConversationHandler.END
     
