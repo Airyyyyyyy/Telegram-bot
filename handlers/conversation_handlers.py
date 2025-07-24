@@ -9,7 +9,7 @@ from states import (
     BUY_GOTV_PACKAGE, GOTV_SMARTCARD_NUMBER, BUY_STARTIMES_PACKAGE,
     STARTIMES_SMARTCARD_NUMBER
 )
-from . import (auth_handlers, registration_handlers, data_handlers, bill_handlers, profile_handlers)
+from handlers import (auth_handlers, registration_handlers, data_handlers, bill_handlers, profile_handlers)
 
 def get_conversation_handlers():
     # First phase registration handler

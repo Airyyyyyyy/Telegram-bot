@@ -2,6 +2,7 @@ import os
 from dotenv import load_dotenv
 from pymongo import MongoClient
 from bson import ObjectId
+from db import users as users_collection
 
 load_dotenv()
 TOKEN = os.environ.get('TOKEN')
@@ -9,7 +10,7 @@ MONGODB_URI = os.environ.get('MONGODB_URI')
 
 client = MongoClient(MONGODB_URI)
 db = client["kadickmoni"]
-users_collection = db.users
+users = db['users']
 
 # Create indexes
 users_collection.create_index('user_id', unique=True)
