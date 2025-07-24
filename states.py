@@ -8,7 +8,7 @@ TOKEN = os.environ.get('TOKEN')
 MONGODB_URI = os.environ.get('MONGODB_URI')
 
 client = MongoClient(MONGODB_URI)
-db = client.get_database()
+db = client["kadickmoni"]
 users_collection = db.users
 
 # Create indexes
