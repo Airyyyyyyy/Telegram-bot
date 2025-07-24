@@ -1,6 +1,6 @@
 from telegram import Update
 from telegram.ext import Application
-from handlers import (register_handlers,)
+from handlers.init import register_handlers
 from states import (TOKEN, MONGODB_URI)
 import os
 from aiohttp import web
