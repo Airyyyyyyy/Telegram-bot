@@ -234,8 +234,7 @@ async def confirm_password(update: Update, context:ContextTypes.DEFAULT_TYPE) ->
             ]
             reply_markup = InlineKeyboardMarkup(keyboard)
             await update.message.reply_text(confirmation, parse_mode='Markdown', reply_markup=reply_markup)
-            context.user_data.clear()
-            return ConversationHandler.END
+            return CONTINUE
         
         except DuplicateKeyError:
             await update.message.reply_text(
