@@ -240,7 +240,7 @@ async def confirm_password(update: Update, context:ContextTypes.DEFAULT_TYPE) ->
         except DuplicateKeyError:
             await update.message.reply_text(
                 "❌ This user is already registered.\n"
-            "Please use /login to access ypur account."
+            "Please use /login to access your account."
             )
             return ConversationHandler.END
         
