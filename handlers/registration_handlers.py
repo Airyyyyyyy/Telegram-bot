@@ -64,9 +64,9 @@ async def receive_phone(update: Update, context: ContextTypes.DEFAULT_TYPE) -> i
     if existing_user:
         await update.message.reply_text(
             "❌ This phone number is already registered.\n"
-            "Please login with /login or use a different phone number to /register."
+            "Please login with /login or Enter a different phone number."
         )
-        return ConversationHandler.END
+        return PHONE
     
     context.user_data['phone'] = clean_phone
 
