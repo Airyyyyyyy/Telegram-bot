@@ -473,9 +473,9 @@ async def receive_dob(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int
         context.user_data.pop(key, None)
     return ConversationHandler.END
 
-def register_registration_handlers(application):
-    application.add_handler(CommandHandler("register", register))
-    application.add_handler(CallbackQueryHandler(register, pattern="^register$"))
-    application.add_handler(CommandHandler("continue", continue_))
-    application.add_handler(CallbackQueryHandler(continue_, pattern="^continue$"))
-    application.add_handler(CallbackQueryHandler(registration, pattern="^continue_registration$"))
+# def register_registration_handlers(application):
+#     application.add_handler(CommandHandler("register", register))
+#     application.add_handler(CallbackQueryHandler(register, pattern="^register$"))
+#     application.add_handler(CommandHandler("continue", continue_))
+#     application.add_handler(CallbackQueryHandler(continue_, pattern="^continue$"))
+#     application.add_handler(CallbackQueryHandler(registration, pattern="^continue_registration$"))

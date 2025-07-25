@@ -1,6 +1,7 @@
 from telegram import Update
 from telegram.ext import Application
 from handlers.init import register_handlers
+from handlers.conversation_handlers import get_conversation_handlers
 from states import (TOKEN, MONGODB_URI)
 import os
 from aiohttp import web
@@ -8,6 +9,9 @@ from aiohttp import web
 
 def main() -> None:
     application = Application.builder().token(TOKEN).build()
+    
+    for handler in get_conversation_handlers():
+        application.add_handler(handler)
     
     # Register all handlers
     register_handlers(application)
