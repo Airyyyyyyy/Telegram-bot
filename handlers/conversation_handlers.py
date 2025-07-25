@@ -7,7 +7,7 @@ from states import (
     ELECTRICITY_PAYMENT_TYPE, ELECTRICITY_METER_NUMBER, ELECTRICITY_AMOUNT,
     BUY_WAEC_PIN, WAEC_PHONE_NUMBER, BET_ID, BET_AMOUNT, BUY_DSTV_PACKAGE, DSTV_SMARTCARD_NUMBER,
     BUY_GOTV_PACKAGE, GOTV_SMARTCARD_NUMBER, BUY_STARTIMES_PACKAGE,
-    STARTIMES_SMARTCARD_NUMBER
+    STARTIMES_SMARTCARD_NUMBER, CONTINUE
 )
 from handlers import (auth_handlers, registration_handlers, data_handlers, bill_handlers, profile_handlers)
 
@@ -32,6 +32,7 @@ def get_conversation_handlers():
                 CallbackQueryHandler(registration_handlers.skip_referral_code, pattern="^Skip Referral$")
             ], 
             OTP_VERIFICATION: [MessageHandler(filters.TEXT &  ~filters.COMMAND, registration_handlers.verify_otp)],
+            CONTINUE: [CallbackQueryHandler(registration_handlers.continue_, pattern="^continue$")],
         },
         fallbacks=[CommandHandler("cancel", registration_handlers.cancel)],
     )
