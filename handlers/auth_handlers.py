@@ -1,8 +1,9 @@
 from telegram import Update
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import ContextTypes, CallbackQueryHandler, CommandHandler, ConversationHandler
 from states import users_collection
 from states import PHONE_LOGIN, PASSWORD_LOGIN
-from keyboards import get_main_menu_keyboard, get_services_keyboard
+from keyboards import get_main_menu_keyboard
 from bson import ObjectId
 import re
 
@@ -96,7 +97,19 @@ async def receive_login_password(update: Update, context: ContextTypes.DEFAULT_T
         first_name = user_data.get('first_name', '')
         last_name = user_data.get('last_name', '')
 
-        reply_markup = get_services_keyboard(is_full=is_full_registration)
+        if is_full_registration:
+            keyboard = [
+                [InlineKeyboardButton("Services", callback_data="full_services")],
+                [InlineKeyboardButton("My Profile", callback_data="my_profile")],
+                [InlineKeyboardButton("Logout", callback_data="logout")],
+            ]
+        else:
+            keyboard = [
+            [InlineKeyboardButton("Services", callback_data="services")],
+            [InlineKeyboardButton("My Profile", callback_data="my_profile")],
+            [InlineKeyboardButton("Logout", callback_data="logout")],
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
 
         await update.message.reply_text(
             "✅ Login successful!\n\n"
