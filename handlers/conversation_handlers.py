@@ -41,7 +41,7 @@ def get_conversation_handlers():
     login_conv_handler = ConversationHandler(
         entry_points=[
             CommandHandler("login", auth_handlers.login),
-            CallbackQueryHandler(auth_handlers.login, pattern="^login$")
+            CallbackQueryHandler(auth_handlers.cancel_registration_and_login, pattern="^login$"),
         ],
         states={
             PHONE_LOGIN: [MessageHandler(filters.TEXT & ~filters.COMMAND, auth_handlers.receive_login_phone)],
