@@ -34,11 +34,7 @@ def get_conversation_handlers():
             OTP_VERIFICATION: [MessageHandler(filters.TEXT &  ~filters.COMMAND, registration_handlers.verify_otp)],
             CONTINUE: [CallbackQueryHandler(registration_handlers.continue_, pattern="^continue$")],
         },
-        fallbacks=[
-            CommandHandler("login", auth_handlers.login),
-            CallbackQueryHandler(auth_handlers.login, pattern="^login$"),
-            CommandHandler("cancel", registration_handlers.cancel)
-            ],
+        fallbacks=[CommandHandler("cancel", registration_handlers.cancel)],
     )
 
     # Login conversation handler
