@@ -50,21 +50,6 @@ async def login(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         parse_mode="Markdown"
         )
         return PHONE_LOGIN
-    
-async def cancel_registration_and_login(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
-    """Cancel registration and start login flow."""
-    query = update.callback_query
-    await query.answer()
-    
-    # Clear registration data if any
-    if 'current_account_id' not in context.user_data:
-        context.user_data.clear()
-    
-    await query.message.reply_text(
-        "📱 Please enter your registered phone number:",
-        parse_mode="Markdown"
-    )
-    return PHONE_LOGIN
 
 async def receive_login_phone(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     raw_phone = update.message.text.strip()

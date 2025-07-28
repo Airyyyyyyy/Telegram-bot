@@ -251,14 +251,10 @@ async def confirm_password(update: Update, context:ContextTypes.DEFAULT_TYPE) ->
             )
             return ConversationHandler.END
 
-async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
-    """Cancel any ongoing operation (registration/login)."""
-    if update.message:
-        await update.message.reply_text("❌ Operation cancelled.")
-    elif update.callback_query:
-        await update.callback_query.answer()
-        await update.callback_query.message.reply_text("❌ Operation cancelled.")
-    
+async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    await update.message.reply_text(
+        "❌ Registration cancelled."
+    )
     context.user_data.clear()
     return ConversationHandler.END
 
