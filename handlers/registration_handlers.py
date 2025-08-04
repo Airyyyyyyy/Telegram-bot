@@ -1,14 +1,12 @@
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, ReplyKeyboardRemove
-from telegram.ext import ContextTypes, CallbackQueryHandler, CommandHandler, MessageHandler, filters, ConversationHandler
+from telegram.ext import ContextTypes, ConversationHandler
 from states import users_collection, EMAIL_PATTERN
 from states import FIRST_NAME, LAST_NAME, PHONE, ADDRESS, STATE, LGA, REFERRAL_CODE,\
     OTP_VERIFICATION, PASSWORD, CONFIRM_PASSWORD, EMAIL, BVN, BANK_NAME, ACCOUNT_NUMBER, GENDER, DOB, CONTINUE
 import re
-import random
 from datetime import datetime
 from bson import ObjectId
 from pymongo.errors import DuplicateKeyError
-from keyboards import get_main_menu_keyboard
 from utils import generate_otp
 from nigerian_states import NIGERIAN_STATES
 
@@ -288,7 +286,6 @@ async def continue_(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         )
     return CONTINUE
 
-
 # Second phases registration handlers
 async def registration(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     if 'current_account_id' not in context.user_data:
@@ -471,10 +468,3 @@ async def receive_dob(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int
     for key in ['bvn', 'bank_name', 'account_number', 'gender', 'dob']:
         context.user_data.pop(key, None)
     return ConversationHandler.END
-
-# def register_registration_handlers(application):
-#     application.add_handler(CommandHandler("register", register))
-#     application.add_handler(CallbackQueryHandler(register, pattern="^register$"))
-#     application.add_handler(CommandHandler("continue", continue_))
-#     application.add_handler(CallbackQueryHandler(continue_, pattern="^continue$"))
-#     application.add_handler(CallbackQueryHandler(registration, pattern="^continue_registration$"))
